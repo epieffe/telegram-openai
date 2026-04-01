@@ -1,6 +1,7 @@
 
 import fs from 'fs';
-import { ChatCompletionRequestMessage, Configuration, OpenAIApi } from 'openai';
+import OpenAI, { APIError } from 'openai';
+import { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import { ChatResponse, DrawResponse } from './interfaces';
 
 const CHAT_PROMPT_PATH = process.env.CHAT_PROMPT_PATH || 'prompt.txt';
@@ -11,26 +12,26 @@ try {
   console.log(`Found custom ChatGPT prompt at ${CHAT_PROMPT_PATH}`)
 } catch (err) {
   system_prompt = 'You are a virtual assistant. Give short but very detailed answers.';
-  console.warn(`Unable to find custom ChatGPT prompt, using default. reason=${err.message}`);
+  console.warn(`Unable to find custom ChatGPT prompt, using default. reason=${(err as Error).message}`);
 }
 
-const openai = new OpenAIApi(new Configuration({
+const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
-}));
+});
 
-export async function chat(messages: ChatCompletionRequestMessage[]): Promise<ChatResponse> {
+export async function chat(messages: ChatCompletionMessageParam[]): Promise<ChatResponse> {
 	try {
-    const response = await openai.createChatCompletion({
+    const response = await openai.chat.completions.create({
       model: 'gpt-3.5-turbo',
       messages: [
         {'role': 'system', 'content': system_prompt},
         ...messages
       ]
     });
-    const message = response.data.choices[0].message?.content;
+    const message = response.choices[0].message?.content;
     return {
       status: 200,
-      message: message || JSON.stringify(response.data.choices[0])
+      message: message || JSON.stringify(response.choices[0])
     }
 
   } catch(error) {
@@ -42,12 +43,12 @@ export async function chat(messages: ChatCompletionRequestMessage[]): Promise<Ch
 
 export async function draw(input_text: string): Promise<DrawResponse> {
   try {
-    const response = await openai.createImage({
+    const response = await openai.images.generate({
       prompt: input_text,
       n: 4,
       size: '256x256',
     });
-    const images = response.data.data.map(img => img.url);
+    const images = response.data.map(img => img.url);
     return { status: 200, images: images}
   } catch(error) {
     const response = unwrapError(error)
@@ -57,11 +58,8 @@ export async function draw(input_text: string): Promise<DrawResponse> {
 }
 
 function unwrapError(error): {status?: number; message: string} {
-  const message = error.response?.data?.error?.message;
-    if (message) {
-      const status = error.response.status;
-      return { status, message };
-    } else {
-      return { message: `Unknown error: ${JSON.stringify(error)}` };
-    }
+  if (error instanceof APIError) {
+    return { status: error.status, message: error.message };
+  }
+  return { message: `Unknown error: ${JSON.stringify(error)}` };
 }

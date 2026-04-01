@@ -1,5 +1,5 @@
 import { Conversation } from '@grammyjs/conversations';
-import { ChatCompletionRequestMessage } from 'openai';
+import { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import { randomUUID } from 'crypto';
 import { Context } from "grammy";
 
@@ -14,7 +14,7 @@ export async function chatConversation(conversation: Conversation<Context>, ctx:
   conversation.log(`Started new conversation: user_id=${ctx.from.id} username=${ctx.from.username} chat_id=${ctx.chat.id} conversation_uuid=${uuid}"`);
   await ctx.reply("Conversation started. Use /exit to leave.\n\nAsk me anything!");
 
-  const hisory: ChatCompletionRequestMessage[] = [];
+  const hisory: ChatCompletionMessageParam[] = [];
 
   while (hisory.length < MAX_MESSAGES) {
     // Wait for user message

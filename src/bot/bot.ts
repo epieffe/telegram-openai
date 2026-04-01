@@ -1,5 +1,5 @@
 import { ConversationFlavor, conversations, createConversation } from '@grammyjs/conversations';
-import { Bot, Context, session } from "grammy";
+import { Bot, Context } from "grammy";
 
 import { chatCommand, drawCommand } from './commands';
 import { chatConversation, drawConversation } from './conversations';
@@ -15,11 +15,10 @@ GROUP CHAT
 /chat <your question> - ask a single question to my ai
 /draw <something> - ask me to draw something`
 
-const bot = new Bot<Context & ConversationFlavor>(process.env.TELEGRAM_TOKEN as string);
+const bot = new Bot<Context & ConversationFlavor<Context>>(process.env.TELEGRAM_TOKEN as string);
 export default bot;
 
-// Install the session and conversation plugins.
-bot.use(session({initial() {return {};}}));
+// Install the conversations plugin.
 bot.use(conversations());
 
 // Register conversations
