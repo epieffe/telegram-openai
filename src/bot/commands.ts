@@ -1,8 +1,8 @@
 import { randomUUID } from 'crypto';
-import { Context } from "grammy";
+import { Context, InputFile } from "grammy";
 import { InputMediaPhoto } from 'grammy/types';
 
-import * as ai from '../ai/openai';
+import * as ai from '../ai/ai';
 
 export async function chatCommand(ctx: Context) {
   // Generate randon unique identifier for this request
@@ -27,9 +27,9 @@ export async function drawCommand(ctx: Context) {
   ctx.replyWithChatAction('upload_photo')
   // Retrieve images from AI
   const response = await ai.draw(message);
-  console.log(`Sending draw response: request_uuid=${uuid} response=${JSON.stringify(response)}`)
+  console.log(`Sending draw response: request_uuid=${uuid}`)
   if (response.images?.length > 0) {
-    const mediaGroup: InputMediaPhoto[] = response.images.map(url => ({ type: "photo", media: url }));
+    const mediaGroup: InputMediaPhoto[] = response.images.map(buf => ({ type: "photo", media: new InputFile(buf, "image.png") }));
     ctx.replyWithMediaGroup(mediaGroup);
   } else {
     ctx.reply(response.message || "Unknown Error");

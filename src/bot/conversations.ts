@@ -1,9 +1,9 @@
 import { Conversation } from '@grammyjs/conversations';
-import { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
+import { ModelMessage } from 'ai';
 import { randomUUID } from 'crypto';
-import { Context } from "grammy";
+import { Context, InputFile } from "grammy";
 
-import * as ai from '../ai/openai';
+import * as ai from '../ai/ai';
 import { InputMediaPhoto } from 'grammy/types';
 
 const MAX_MESSAGES = 50;
@@ -14,7 +14,7 @@ export async function chatConversation(conversation: Conversation<Context>, ctx:
   conversation.log(`Started new conversation: user_id=${ctx.from.id} username=${ctx.from.username} chat_id=${ctx.chat.id} conversation_uuid=${uuid}"`);
   await ctx.reply("Conversation started. Use /exit to leave.\n\nAsk me anything!");
 
-  const hisory: ChatCompletionMessageParam[] = [];
+  const hisory: ModelMessage[] = [];
 
   while (hisory.length < MAX_MESSAGES) {
     // Wait for user message
@@ -68,9 +68,9 @@ export async function drawConversation(conversation: Conversation<Context>, ctx:
     ctx.replyWithChatAction('upload_photo');
     // Wait for DALLE response
     const response = await conversation.external(() => ai.draw(update.msg.text));
-    conversation.log(`Sending draw response: request_uuid=${uuid} response=${JSON.stringify(response)}`)
+    conversation.log(`Sending draw response: request_uuid=${uuid}`)
     if (response.images?.length > 0) {
-      const mediaGroup: InputMediaPhoto[] = response.images.map(url => ({ type: "photo", media: url }));
+      const mediaGroup: InputMediaPhoto[] = response.images.map(buf => ({ type: "photo", media: new InputFile(buf, "image.png") }));
       ctx.replyWithMediaGroup(mediaGroup);
     } else {
       ctx.reply(response.message || "Unknown Error");

@@ -5,6 +5,6 @@ export interface ChatResponse {
 
 export interface DrawResponse {
   status?: number;
-  images?: string[];
+  images?: Buffer[];
   message?: string;
 }
