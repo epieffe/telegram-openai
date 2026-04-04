@@ -3,18 +3,22 @@ import { Context, InputFile } from "grammy";
 import { InputMediaPhoto } from 'grammy/types';
 
 import * as ai from '../ai/ai';
+import { streamReply } from './streamReply';
 
 export async function chatCommand(ctx: Context) {
   // Generate randon unique identifier for this request
   const uuid = randomUUID();
   const message = ctx.match[1];
   console.log(`Received chat request: user_id=${ctx.from.id} username=${ctx.from.username} chat_id=${ctx.chat.id} chat_type=${ctx.chat.type} request_uuid=${uuid} message="${message}"`);
-  // Pretend that the bot is typing
+  // Stream response from AI
   ctx.replyWithChatAction('typing');
-  // Retrieve response from AI
-  const response = await ai.chat([{"role": "user", "content": message}]);
-  console.log(`Sending chat response: request_uuid=${uuid} status=${response.status} response=${response.message}`)
-  ctx.reply(response.message);
+  try {
+    const stream = ai.chatStream([{"role": "user", "content": message}]);
+    const { text } = await streamReply(ctx, stream);
+    console.log(`Sent streaming chat response: request_uuid=${uuid} response=${text}`);
+  } catch (error) {
+    console.error(`Error in chat request: request_uuid=${uuid} error=${(error as Error).message}`);
+  }
 }
 
 export async function drawCommand(ctx: Context) {

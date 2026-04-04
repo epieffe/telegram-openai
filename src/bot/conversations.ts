@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto';
 import { Context, InputFile } from "grammy";
 
 import * as ai from '../ai/ai';
+import { streamReply } from './streamReply';
 import { InputMediaPhoto } from 'grammy/types';
 
 const MAX_MESSAGES = 50;
@@ -29,19 +30,23 @@ export async function chatConversation(conversation: Conversation<Context>, ctx:
     }
     // Push user message to chat history
     hisory.push({"role": "user", "content": update.msg.text});
-    // Pretend the bot is typing
+    // Stream AI response
     ctx.replyWithChatAction('typing');
-    // Wait for ChatGPT response
-    const response = await conversation.external(() => ai.chat(hisory));
+    const response = await conversation.external(async () => {
+      try {
+        const stream = ai.chatStream(hisory);
+        const { text } = await streamReply(ctx, stream);
+        return { status: 200, message: text };
+      } catch (error) {
+        const message = (error as Error).message || 'Unknown error';
+        return { status: 500, message };
+      }
+    });
     if (response.status == 200) {
-      // Response success
       conversation.log(`Received assistant response in conversation conversation_uuid=${uuid} status=${response.status} message=${response.message}`);
-      ctx.reply(response.message);
       hisory.push({"role": "assistant", "content": response.message});
     } else {
-      // Response error
       conversation.error(`Error in conversation ${uuid} status=${response.status} message=${response.message}`);
-      ctx.reply(`Error ${response.status}: ${response.message}`);
     }
   }
   // If we arrive here user has reached max number of messages in conversation

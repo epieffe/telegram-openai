@@ -1,6 +1,6 @@
 
 import fs from 'fs';
-import { generateText, generateImage, ModelMessage } from 'ai';
+import { generateText, generateImage, streamText, ModelMessage } from 'ai';
 import { getChatModel, getImageModel } from './registry';
 import { ChatResponse, DrawResponse } from './interfaces';
 
@@ -31,6 +31,16 @@ export async function chat(messages: ModelMessage[]): Promise<ChatResponse> {
     const response = unwrapError(error);
     return response;
   }
+}
+
+export function chatStream(messages: ModelMessage[]) {
+  const result = streamText({
+    model: getChatModel(),
+    system: system_prompt,
+    maxRetries: 0,
+    messages,
+  });
+  return result.textStream;
 }
 
 export async function draw(input_text: string): Promise<DrawResponse> {
